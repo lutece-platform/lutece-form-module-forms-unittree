@@ -33,6 +33,10 @@
  */
 package fr.paris.lutece.plugins.forms.modules.unittree.service;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -48,6 +52,7 @@ import fr.paris.lutece.plugins.forms.business.Step;
 import fr.paris.lutece.plugins.forms.business.StepHome;
 import fr.paris.lutece.plugins.forms.modules.unittree.business.selection.UnitSelectionConfig;
 import fr.paris.lutece.plugins.forms.modules.unittree.business.selection.UnitSelectionConfigValue;
+import fr.paris.lutece.plugins.genericattributes.business.Response;
 import fr.paris.lutece.plugins.unittree.exception.AssignmentNotPossibleException;
 import fr.paris.lutece.plugins.unittree.service.selection.IParametrableUnitSelection;
 import fr.paris.lutece.plugins.workflowcore.service.task.ITask;
@@ -73,7 +78,8 @@ public class FormsParametrableUnitSelection implements IParametrableUnitSelectio
 
         for ( UnitSelectionConfigValue configValue : config.getListConfigValues( ) )
         {
-            if ( configValue.getValue( ).equals( findResponseValue( formResponse, config.isMultiform( ), configValue ) ) )
+            // A question with several answers (check boxes) matches a setting on any of its answers
+            if ( findResponseValues( formResponse, config.isMultiform( ), configValue ).contains( configValue.getValue( ) ) )
             {
                 return configValue.getUnit( ).getIdUnit( );
             }
@@ -81,9 +87,8 @@ public class FormsParametrableUnitSelection implements IParametrableUnitSelectio
         return -1;
     }
 
-    private String findResponseValue( FormResponse formResponse, boolean isMultiform, UnitSelectionConfigValue configValue )
+    private List<String> findResponseValues( FormResponse formResponse, boolean isMultiform, UnitSelectionConfigValue configValue )
     {
-        String response = null;
         Question question = null;
         
         if ( isMultiform )
@@ -109,9 +114,9 @@ public class FormsParametrableUnitSelection implements IParametrableUnitSelectio
                     .findFirst( ).orElse( null );
             if ( formQuestionResponse != null )
             {
-                return formQuestionResponse.getEntryResponse( ).get( 0 ).getResponseValue( );
+                return formQuestionResponse.getEntryResponse( ).stream( ).map( Response::getResponseValue ).filter( Objects::nonNull ).toList( );
             }
         }
-        return response;
+        return new ArrayList<>( );
     }
 }
