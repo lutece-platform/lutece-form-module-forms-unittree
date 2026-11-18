@@ -34,15 +34,26 @@
 package fr.paris.lutece.plugins.forms.modules.unittree.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import java.util.Locale;
+
 import org.junit.jupiter.api.Test;
+
+import fr.paris.lutece.plugins.forms.modules.unittree.business.selection.UnitSelectionConfig;
+import fr.paris.lutece.plugins.forms.modules.unittree.service.IUnitSelectionConfigService;
+import fr.paris.lutece.plugins.workflowcore.service.task.ITask;
+import fr.paris.lutece.plugins.workflowcore.service.task.SimpleTask;
+import fr.paris.lutece.portal.service.message.AdminMessageService;
 
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import fr.paris.lutece.util.ReferenceList;
+import jakarta.inject.Inject;
 
 /**
  * Configuration of the parametrable unit selection of forms
@@ -52,6 +63,13 @@ public class FormsParametrableConfigurationHandlerTest extends LuteceTestCase
     private static final int ID_TASK = 1;
     private static final int ID_OTHER_TASK = 2;
     private static final int ID_MISSING_QUESTION = 987654321;
+    private static final int ID_TASK_WITHOUT_UNIT = 987654322;
+
+    @Inject
+    private FormsParametrableConfigurationHandler _handler;
+
+    @Inject
+    private IUnitSelectionConfigService _unitSelectionConfigService;
 
     /**
      * The mapping being entered is kept per user and per task: two users, or two tasks of the same user, never share it
@@ -80,5 +98,42 @@ public class FormsParametrableConfigurationHandlerTest extends LuteceTestCase
         ReferenceList list = FormsParametrableConfigurationHandler.getResponseReferenceList( ID_MISSING_QUESTION );
 
         assertEquals( 1, list.size( ) );
+    }
+
+    @Test
+    public void testAddSettingWithoutUnit( )
+    {
+        ITask task = new SimpleTask( )
+        {
+            @Override
+            public String getTitle( Locale locale )
+            {
+                return null;
+            }
+        };
+        task.setId( ID_TASK_WITHOUT_UNIT );
+
+        try
+        {
+            for ( String strAction : new String [ ] {
+                    "select_unit_config", "update_setting"
+            } )
+            {
+                MockHttpServletRequest request = new MockHttpServletRequest( );
+                request.setParameter( "apply", strAction );
+                request.setParameter( "unit_select", "-1" );
+
+                String strError = _handler.saveConfiguration( request, task );
+
+                assertNotNull( (Object) strError, strAction );
+                assertEquals( "Choose the unit of the setting.", AdminMessageService.getMessage( request ).getText( Locale.ENGLISH ) );
+                UnitSelectionConfig config = _unitSelectionConfigService.loadConfigByTask( ID_TASK_WITHOUT_UNIT );
+                assertTrue( config == null || config.getListConfigValues( ).isEmpty( ), strAction );
+            }
+        }
+        finally
+        {
+            _handler.removeConfiguration( task );
+        }
     }
 }

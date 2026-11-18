@@ -49,6 +49,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 
 import fr.paris.lutece.plugins.forms.business.FormHome;
 import fr.paris.lutece.plugins.forms.business.Question;
@@ -70,6 +71,8 @@ import fr.paris.lutece.plugins.unittree.service.selection.IParametrableConfigura
 import fr.paris.lutece.plugins.unittree.service.selection.IParametrableUnitSelection;
 import fr.paris.lutece.plugins.workflowcore.service.task.ITask;
 import fr.paris.lutece.portal.service.i18n.I18nService;
+import fr.paris.lutece.portal.service.message.AdminMessage;
+import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.template.HtmlMarkup;
 import fr.paris.lutece.util.ReferenceList;
@@ -100,6 +103,7 @@ public class FormsParametrableConfigurationHandler implements IParametrableConfi
     private static final String MARK_HTML_EDIT_SETTING = "html_edit_setting";
 
     private static final String PARAMETER_ACTION = "apply";
+    private static final String MESSAGE_UNIT_MANDATORY = "module.forms.unittree.selection.parametrable.config.message.unitMandatory";
     private static final String PARAMETER_FORM = "form_select";
     private static final String PARAMETER_STEP = "step_select";
     private static final String PARAMETER_QUESTION = "question_select";
@@ -376,8 +380,13 @@ public class FormsParametrableConfigurationHandler implements IParametrableConfi
         if ( action != null )
         {
             EditingState state = getEditingState( request, task.getId( ) );
-            doProcessAction( action, request, config, state );
+            String strError = doProcessAction( action, request, config, state );
             saveEditingState( request, task.getId( ), state );
+
+            if ( strError != null )
+            {
+                return strError;
+            }
         }
 
         if ( create )
@@ -402,8 +411,9 @@ public class FormsParametrableConfigurationHandler implements IParametrableConfi
      *            the configuration of the task
      * @param state
      *            the mapping being entered by the user
+     * @return the URL of the error message, or {@code null} if the action is applied
      */
-    private void doProcessAction( String action, HttpServletRequest request, UnitSelectionConfig config, EditingState state )
+    private String doProcessAction( String action, HttpServletRequest request, UnitSelectionConfig config, EditingState state )
     {
     	state._bIsEditSetting = request.getParameter( PARAMETER_EDIT ) != null;
     	
@@ -445,7 +455,12 @@ public class FormsParametrableConfigurationHandler implements IParametrableConfi
                 {
                     state._unitSelectionConfigValue.setValue( request.getParameter( PARAMETER_RESPONSE ) );
                 }
-                state._unitSelectionConfigValue.setUnit( UnitHome.findByPrimaryKey( Integer.parseInt( request.getParameter( PARAMETER_UNIT ) ) ) );
+                Unit unitToAdd = findUnit( request );
+                if ( unitToAdd == null )
+                {
+                    return AdminMessageService.getMessageUrl( request, MESSAGE_UNIT_MANDATORY, AdminMessage.TYPE_STOP );
+                }
+                state._unitSelectionConfigValue.setUnit( unitToAdd );
                 config.addConfigValue( state._unitSelectionConfigValue );
                 state._unitSelectionConfigValue = new UnitSelectionConfigValue( );
                 break;
@@ -479,7 +494,12 @@ public class FormsParametrableConfigurationHandler implements IParametrableConfi
             	}
             	break;
             case ACTION_UPDATE_SETTING:
-            	state._unitSelectionConfigValue.setUnit( UnitHome.findByPrimaryKey( Integer.parseInt( request.getParameter( PARAMETER_UNIT ) ) ) );
+                Unit unitToUpdate = findUnit( request );
+                if ( unitToUpdate == null )
+                {
+                    return AdminMessageService.getMessageUrl( request, MESSAGE_UNIT_MANDATORY, AdminMessage.TYPE_STOP );
+                }
+            	state._unitSelectionConfigValue.setUnit( unitToUpdate );
                 config.updateConfigValue( state._unitSelectionConfigValue );
                 state._unitSelectionConfigValue = new UnitSelectionConfigValue( );
                 state._bIsEditSetting = false;
@@ -487,6 +507,22 @@ public class FormsParametrableConfigurationHandler implements IParametrableConfi
             default:
                 break;
         }
+
+        return null;
+    }
+
+    /**
+     * Finds the unit chosen in the configuration form
+     *
+     * @param request
+     *            the request
+     * @return the unit, or {@code null} if no existing unit is chosen (the empty item of the list is -1)
+     */
+    private Unit findUnit( HttpServletRequest request )
+    {
+        int nIdUnit = NumberUtils.toInt( request.getParameter( PARAMETER_UNIT ), -1 );
+
+        return nIdUnit < 0 ? null : UnitHome.findByPrimaryKey( nIdUnit );
     }
 
     /**
