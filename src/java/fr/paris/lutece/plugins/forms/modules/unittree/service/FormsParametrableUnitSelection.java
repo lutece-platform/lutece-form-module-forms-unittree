@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.plugins.forms.modules.unittree.service;
 
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -61,6 +64,8 @@ import fr.paris.lutece.plugins.workflowcore.service.task.ITask;
 @Named( FormsParametrableUnitSelection.BEAN_NAME )
 public class FormsParametrableUnitSelection implements IParametrableUnitSelection
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog NOT_SELECTED = new RepeatedErrorLog( LOGGER );
     public static final String BEAN_NAME = "forms-unittree.formsParametrableUnitSelection";
 
     @Inject
@@ -73,6 +78,8 @@ public class FormsParametrableUnitSelection implements IParametrableUnitSelectio
         FormResponse formResponse = FormResponseHome.findByPrimaryKey( nIdResource );
         if ( config == null || formResponse == null )
         {
+            NOT_SELECTED.warnWithoutException( ( config == null ? "config." : "response." ) + task.getId( ), "Task " + task.getId( ) + ": no unit is selected, "
+                    + ( config == null ? "the selection by the answers is not configured" : "the form response " + nIdResource + " no longer exists" ) );
             return -1;
         }
 
@@ -84,6 +91,7 @@ public class FormsParametrableUnitSelection implements IParametrableUnitSelectio
                 return configValue.getUnit( ).getIdUnit( );
             }
         }
+        LOGGER.debug( "Task {}: no unit is configured for the answers of the form response {}", task.getId( ), nIdResource );
         return -1;
     }
 
