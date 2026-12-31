@@ -11,6 +11,8 @@ To be used with the lutece-form-plugin-forms and lutece-system-plugin-unittree
 
 Allows to assign responses to a form to entities based on the value of the response to a question.
 
+When a form response is removed, alone or with its form, its unit assignments are removed too, just after the removal.
+
 
 [Maven documentation and reports](https://dev.lutece.paris.fr/plugins/module-forms-unittree/)
 

@@ -13,6 +13,7 @@
             <subsection name="Introduction">
                 <p>A utiliser avec les plugins lutece-form-plugin-forms et lutece-system-plugin-unittree</p>
                 <p>Permet d’affecter à des entités les réponses à un formulaire en fonction de la valeur de la réponse à une question</p>
+                <p>Quand une réponse de formulaire est supprimée, seule ou avec son formulaire, ses affectations à des entités le sont aussi, juste après la suppression.</p>
             </subsection>
 <!--            <subsection name="Configuration">-->
 <!--                <p></p>-->

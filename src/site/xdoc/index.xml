@@ -13,6 +13,7 @@
             <subsection name="Introduction">
                 <p>To be used with the lutece-form-plugin-forms and lutece-system-plugin-unittree</p>
                 <p>Allows to assign responses to a form to entities based on the value of the response to a question.</p>
+                <p>When a form response is removed, alone or with its form, its unit assignments are removed too, just after the removal.</p>
             </subsection>
             <!--            <subsection name="Configuration">-->
             <!--                <p></p>-->
